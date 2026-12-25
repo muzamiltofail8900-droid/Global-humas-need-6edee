@@ -36,7 +36,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0 34px;color:var(--muted);fon
 <div class="wrap">
 <header>
 <a class="brand" href="./" aria-label="WORLDHUB home"><span class="mark">W</span><span>WORLDHUB</span></a>
-<nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#workspace">Workspace</a><a href="#about">About</a></nav>
+<nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#about">About</a></nav>
 </header>
 <main>
 <div class="hero">
@@ -50,19 +50,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0 34px;color:var(--muted);fon
 <div class="head"><div><div class="eyebrow">Discover</div><h2>Explore categories</h2><p>Search or choose a category to get started.</p></div></div>
 <div class="filters" id="filters" aria-label="Category filters"></div><div class="grid" id="cards" aria-live="polite"></div>
 </section>
-<section id="workspace">
-<div class="head"><div><div class="eyebrow">Personal workspace</div><h2>Local demo tools</h2><p>Records stay in this browser on this device only.</p></div></div>
-<div class="navtabs" role="tablist" aria-label="Workspace sections">
-<button class="tab" role="tab" data-view="business" aria-selected="true">Business notes</button>
-<button class="tab" role="tab" data-view="market" aria-selected="false">Listing drafts</button>
-<button class="tab" role="tab" data-view="people" aria-selected="false">Contacts</button>
-</div>
-<div class="panel view active" id="business" role="tabpanel"><h3>Business notes</h3><div class="formgrid"><input class="field" id="bizName" placeholder="Business / customer"><input class="field" id="bizType" placeholder="Note type"><input class="field" id="bizAmount" type="number" min="0" step="0.01" placeholder="Amount (optional)"></div><button class="btn small" data-add="business">Save local note</button><div class="records" id="bizRows"></div></div>
-<div class="panel view" id="market" role="tabpanel"><h3>Listing drafts</h3><div class="formgrid"><input class="field" id="itemName" placeholder="Product or service"><input class="field" id="itemPrice" placeholder="Price (optional)"><input class="field" id="itemCategory" placeholder="Category"></div><button class="btn small" data-add="market">Save draft locally</button><div class="records" id="marketRows"></div></div>
-<div class="panel view" id="people" role="tabpanel"><h3>Contact notes</h3><div class="formgrid"><input class="field" id="personName" placeholder="Name or organisation"><input class="field" id="personService" placeholder="Public service / skill"></div><button class="btn small" data-add="people">Save note locally</button><div class="records" id="peopleRows"></div></div>
-<p class="status" id="saveStatus" aria-live="polite"></p>
-<div class="notice">Demo-only storage: do not enter passwords, bank details, identity numbers or other sensitive information. These notes are not uploaded or synced.</div>
-</section>
+
 <section id="about"><div class="notice"><strong>Current project status:</strong> WORLDHUB is a working static/PWA prototype. The local tools save data only in this browser. Real accounts, cloud database, public listings, messaging, admin permissions, payment collection and payouts are not connected. No earnings or payment service are promised.</div></section>
 </main>
 <footer><span>© <span id="year"></span> WORLDHUB</span><span>Prototype release · Privacy-first local demo</span></footer>
@@ -77,23 +65,23 @@ const categories=[
 {name:"Technology",cat:"Technology",icon:"💡",desc:"Explore digital tools and practical technology guides."},
 {name:"Community",cat:"Community",icon:"🤝",desc:"Discover community projects and public resources."}
 ];
-let active="All",query="",db={business:[],market:[],people:[]};
+let active="All",query="";
 const $=id=>document.getElementById(id);
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function loadData(){try{const raw=localStorage.getItem("worldhub_demo_v2");if(!raw)return;const parsed=JSON.parse(raw);for(const key of Object.keys(db)){if(Array.isArray(parsed[key]))db[key]=parsed[key].filter(x=>x&&typeof x==="object").slice(0,200)}}catch{db={business:[],market:[],people:[]};$("saveStatus").textContent="Saved demo data could not be read; a fresh local workspace is ready."}}
-function renderCategories(){const names=["All",...categories.map(x=>x.cat)];$("filters").innerHTML=names.map(c=>'<button class="chip" type="button" data-cat="'+escapeHTML(c)+'" aria-pressed="'+(active===c)+'">'+escapeHTML(c)+'</button>').join("");const found=categories.filter(x=>(active==="All"||x.cat===active)&&(x.name+" "+x.cat+" "+x.desc).toLowerCase().includes(query));$("cards").innerHTML=found.length?found.map(x=>'<article class="tile"><div class="emoji" aria-hidden="true">'+x.icon+'</div><h3>'+escapeHTML(x.name)+'</h3><p>'+escapeHTML(x.desc)+'</p></article>').join(""):'<div class="empty">No matching categories. Try another search.</div>'}
-function persist(){try{localStorage.setItem("worldhub_demo_v2",JSON.stringify(db));return true}catch{$("saveStatus").textContent="This browser could not save the note. Check available device storage.";return false}}
-function renderRecords(){for(const kind of Object.keys(db)){const id=kind==="business"?"bizRows":kind==="market"?"marketRows":"peopleRows";$(id).innerHTML=db[kind].map((item,index)=>'<div class="record"><span>'+Object.values(item).map(escapeHTML).filter(Boolean).join(" · ")+'</span><button class="btn secondary small" type="button" data-delete="'+kind+'" data-index="'+index+'" aria-label="Delete note">Delete</button></div>').join("")||'<div class="empty">No local notes saved yet.</div>'}}
-function addRecord(kind){let item={};if(kind==="business")item={name:$("bizName").value.trim(),type:$("bizType").value.trim(),amount:$("bizAmount").value.trim()};if(kind==="market")item={name:$("itemName").value.trim(),price:$("itemPrice").value.trim(),category:$("itemCategory").value.trim()};if(kind==="people")item={name:$("personName").value.trim(),service:$("personService").value.trim()};if(!item.name){$("saveStatus").textContent="Please enter a name or title first.";return}if(db[kind].length>=200){$("saveStatus").textContent="This demo section has reached its 200-note limit.";return}db[kind].push(item);if(persist()){$("saveStatus").textContent="Saved on this device only.";renderRecords();document.querySelectorAll("#"+kind+" input").forEach(el=>el.value="")}}
+function renderCategories(){
+ const names=["All",...categories.map(x=>x.cat)];
+ $("filters").innerHTML=names.map(c=>'<button class="chip" type="button" data-cat="'+escapeHTML(c)+'" aria-pressed="'+(active===c)+'">'+escapeHTML(c)+'</button>').join("");
+ const found=categories.filter(x=>(active==="All"||x.cat===active)&&(x.name+" "+x.cat+" "+x.desc).toLowerCase().includes(query));
+ $("cards").innerHTML=found.length?found.map(x=>'<article class="tile"><div class="emoji" aria-hidden="true">'+x.icon+'</div><h3>'+escapeHTML(x.name)+'</h3><p>'+escapeHTML(x.desc)+'</p></article>').join(""):'<div class="empty">No matching categories. Try another search.</div>';
+}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;active=b.dataset.cat;renderCategories()});
 $("searchForm").addEventListener("submit",e=>{e.preventDefault();query=$("searchInput").value.trim().toLowerCase();active="All";renderCategories()});
 $("searchInput").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();active="All";renderCategories()});
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===b.dataset.view))}));
-document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addRecord(b.dataset.add)));
-document.querySelector("#workspace").addEventListener("click",e=>{const b=e.target.closest("[data-delete]");if(!b)return;const kind=b.dataset.delete,index=Number(b.dataset.index);if(!Number.isInteger(index)||!db[kind])return;db[kind].splice(index,1);if(persist()){renderRecords();$("saveStatus").textContent="Local note deleted."}});
-$("year").textContent=String(new Date().getFullYear());loadData();renderCategories();renderRecords();
+$("year").textContent=String(new Date().getFullYear());
+renderCategories();
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
-let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").hidden=false});
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").hidden=false});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").hidden=true});
 </script>
 </body></html>
